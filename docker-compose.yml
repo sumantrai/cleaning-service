@@ -1,0 +1,36 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cleaning_service_db
+    environment:
+      POSTGRES_DB: cleaning_service
+      POSTGRES_USER: cleaning_user
+      POSTGRES_PASSWORD: cleaning_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cleaning_user -d cleaning_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: cleaning_service_app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_USERNAME: cleaning_user
+      DB_PASSWORD: cleaning_pass
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/cleaning_service
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

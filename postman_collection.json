@@ -1,0 +1,227 @@
+{
+  "info": {
+    "name": "Cleaning Service Booking API",
+    "description": "Complete Postman collection for the Cleaning Service API",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080", "type": "string"},
+    {"key": "bookingId", "value": "1", "type": "string"}
+  ],
+  "item": [
+    {
+      "name": "Availability",
+      "item": [
+        {
+          "name": "1. Check Full-Day Availability (Monday)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/availability?date=2025-06-16",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "availability"],
+              "query": [{"key": "date", "value": "2025-06-16"}]
+            },
+            "description": "Returns all cleaners with their free 2-hour slots for Monday 2025-06-16"
+          }
+        },
+        {
+          "name": "2. Check Friday Availability (should return empty)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/availability?date=2025-06-20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "availability"],
+              "query": [{"key": "date", "value": "2025-06-20"}]
+            }
+          }
+        },
+        {
+          "name": "3. Check Slot Availability (09:00, 2hr, 2 cleaners)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/availability/slot?date=2025-06-16&startTime=09:00&durationHours=2&requiredCleaners=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "availability", "slot"],
+              "query": [
+                {"key": "date", "value": "2025-06-16"},
+                {"key": "startTime", "value": "09:00"},
+                {"key": "durationHours", "value": "2"},
+                {"key": "requiredCleaners", "value": "2"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Check Last Valid Slot (20:00, 2hr)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/availability/slot?date=2025-06-16&startTime=20:00&durationHours=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "availability", "slot"],
+              "query": [
+                {"key": "date", "value": "2025-06-16"},
+                {"key": "startTime", "value": "20:00"},
+                {"key": "durationHours", "value": "2"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Check Invalid Slot (21:00, 2hr - ends at 23:00)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/availability/slot?date=2025-06-16&startTime=21:00&durationHours=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "availability", "slot"],
+              "query": [
+                {"key": "date", "value": "2025-06-16"},
+                {"key": "startTime", "value": "21:00"},
+                {"key": "durationHours", "value": "2"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "1. Create Booking (2hr, 2 cleaners)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('bookingId', pm.response.json().id);",
+                  "    pm.test('Booking created', () => pm.response.to.have.status(201));",
+                  "    pm.test('Has assigned cleaners', () => {",
+                  "        pm.expect(pm.response.json().assignedCleaners.length).to.eq(2);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDateTime\": \"2025-06-16T10:00:00\",\n  \"durationHours\": 2,\n  \"requiredCleaners\": 2,\n  \"customerName\": \"Jane Smith\",\n  \"customerEmail\": \"jane@example.com\",\n  \"customerPhone\": \"+1-555-9876\",\n  \"address\": \"123 Oak Street, Springfield, IL 62701\",\n  \"notes\": \"Please use eco-friendly products\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings"]
+            }
+          }
+        },
+        {
+          "name": "2. Create Booking (4hr, 1 cleaner)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDateTime\": \"2025-06-16T14:00:00\",\n  \"durationHours\": 4,\n  \"requiredCleaners\": 1,\n  \"customerName\": \"Bob Johnson\",\n  \"customerEmail\": \"bob@example.com\",\n  \"address\": \"456 Elm Ave, Chicago, IL\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings"]
+            }
+          }
+        },
+        {
+          "name": "3. Create Booking - Friday (should fail 400)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDateTime\": \"2025-06-20T10:00:00\",\n  \"durationHours\": 2,\n  \"requiredCleaners\": 1,\n  \"customerName\": \"Test User\",\n  \"customerEmail\": \"test@example.com\",\n  \"address\": \"Test Address\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings"]
+            }
+          }
+        },
+        {
+          "name": "4. Create Booking - Invalid Duration 3hr (should fail 400)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDateTime\": \"2025-06-16T10:00:00\",\n  \"durationHours\": 3,\n  \"requiredCleaners\": 1,\n  \"customerName\": \"Test User\",\n  \"customerEmail\": \"test@example.com\",\n  \"address\": \"Test Address\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings"]
+            }
+          }
+        },
+        {
+          "name": "5. Get Booking by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings", "{{bookingId}}"]
+            }
+          }
+        },
+        {
+          "name": "6. Update Booking (reschedule)",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDateTime\": \"2025-06-17T14:00:00\",\n  \"durationHours\": 4,\n  \"requiredCleaners\": 2,\n  \"address\": \"789 Updated Blvd, Springfield\",\n  \"notes\": \"Reschedule - same customer\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings", "{{bookingId}}"]
+            }
+          }
+        },
+        {
+          "name": "7. Cancel Booking",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings", "{{bookingId}}"]
+            }
+          }
+        },
+        {
+          "name": "8. Get Non-Existent Booking (should fail 404)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings/99999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings", "99999"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

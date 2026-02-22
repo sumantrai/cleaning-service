@@ -67,7 +67,7 @@ bookings ───────────────────────�
 
 ### Run with Docker (recommended)
 ```bash
-git clone https://github.com/yourorg/cleaning-service.git
+git clone https://github.com/sumantrai/cleaning-service.git
 cd cleaning-service
 docker compose up --build
 ```

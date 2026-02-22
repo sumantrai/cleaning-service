@@ -67,7 +67,7 @@ public class BookingService {
         return toResponse(saved, cleaners);
     }
 
-    //  UPDATE Booking
+    // UPDATE Booking
     @Transactional
     public BookingResponse updateBooking(Long bookingId, BookingUpdateRequest request) {
 
@@ -101,7 +101,12 @@ public class BookingService {
                 newCleaners.get(0).getVehicle()
         );
 
+        // FIX: Clear existing cleaners and flush the DELETEs to the DB immediately.
+        // Without the flush, Hibernate batches the DELETEs and INSERTs together,
+        // causing a unique constraint violation on (booking_id, cleaner_id)
+        // when any cleaner from the new list already exists on this booking.
         booking.clearBookingCleaners();
+        bookingRepository.saveAndFlush(booking); // <-- forces DELETE SQL before INSERT
 
         newCleaners.forEach(c ->
                 booking.addBookingCleaner(
@@ -133,7 +138,7 @@ public class BookingService {
         return toResponse(booking, cleaners);
     }
 
-    // ✅ GET
+    // GET
     @Transactional(readOnly = true)
     public BookingResponse getBooking(Long id) {
 
@@ -148,7 +153,7 @@ public class BookingService {
         return toResponse(booking, cleaners);
     }
 
-    // ✅ MAPPER
+    // MAPPER
     private BookingResponse toResponse(Booking booking, List<Cleaner> cleaners) {
 
         return BookingResponse.builder()
